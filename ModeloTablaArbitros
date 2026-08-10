@@ -1,0 +1,38 @@
+import javax.swing.table.AbstractTableModel;
+
+public class ModeloTablaArbitros extends AbstractTableModel {
+
+    private final GestorTorneo gestor;
+    private final String[] columnas = {"#", "Árbitro", "Nacionalidad", "Partidos Dirigidos"};
+
+    public ModeloTablaArbitros(GestorTorneo gestor) {
+        this.gestor = gestor;
+    }
+
+    @Override
+    public int getRowCount() {
+        return gestor.getCantidadArbitros();
+    }
+
+    @Override
+    public int getColumnCount() {
+        return columnas.length;
+    }
+
+    @Override
+    public String getColumnName(int columna) {
+        return columnas[columna];
+    }
+
+    @Override
+    public Object getValueAt(int fila, int columna) {
+        Arbitro arbitro = gestor.getArbitros()[fila];
+        switch (columna) {
+            case 0: return fila + 1;
+            case 1: return arbitro.getNombre();
+            case 2: return arbitro.getNacionalidad();
+            case 3: return arbitro.getPartidosDirigidos();
+            default: return "";
+        }
+    }
+}

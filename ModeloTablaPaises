@@ -1,0 +1,50 @@
+
+import javax.swing.table.AbstractTableModel;
+
+/**
+ * Modelo de tabla que lee directamente del arreglo de países del GestorTorneo
+ * (no duplica los datos en otra estructura).
+ */
+public class ModeloTablaPaises extends AbstractTableModel {
+
+    private final GestorTorneo gestor;
+    private final String[] columnas = {"#", "País", "Director Técnico", "Nacionalidad DT", "Jugadores"};
+
+    public ModeloTablaPaises(GestorTorneo gestor) {
+        this.gestor = gestor;
+    }
+
+    @Override
+    public int getRowCount() {
+        return gestor.getCantidadPaises();
+    }
+
+    @Override
+    public int getColumnCount() {
+        return columnas.length;
+    }
+
+    @Override
+    public String getColumnName(int columna) {
+        return columnas[columna];
+    }
+
+    @Override
+    public Object getValueAt(int fila, int columna) {
+        Pais pais = gestor.getPaises()[fila];
+        switch (columna) {
+            case 0:
+                return fila + 1;
+            case 1:
+                return pais.getNombre();
+            case 2:
+                return pais.getDirectorTecnico().getNombre();
+            case 3:
+                return pais.getDirectorTecnico().getNacionalidad();
+            case 4:
+                return pais.getCantidadJugadores() + "/" + Pais.TAMANO_PLANTILLA;
+            default:
+                return "";
+        }
+    }
+}

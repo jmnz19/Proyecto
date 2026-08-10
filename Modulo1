@@ -1,0 +1,588 @@
+import javax.swing.*;
+import javax.swing.table.AbstractTableModel;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import javax.swing.SwingUtilities;
+import javax.swing.table.TableModel;
+
+
+/**
+ * Módulo 1: Administración, Flota de Equipos y Parámetros Iniciales.
+ *
+ * Permite al administrador:
+ *  - Elegir el tamaño del torneo (24, 32, 48 o 64 equipos), lo que
+ *    dimensiona los arreglos principales del sistema (GestorTorneo).
+ *  - Registrar y editar países (con su Director Técnico y plantilla).
+ *  - Registrar y editar sedes/estadios.
+ *  - Registrar y editar el cuerpo arbitral.
+ *  - Generar datos de demostración con un solo botón (modo demo),
+ *    pudiendo seguir editando manualmente después.
+ */
+public class Modulo1GUI extends JFrame {
+
+    private GestorTorneo gestor;
+
+    // Panel de configuración inicial
+    private JComboBox<Integer> comboTamano;
+    private JButton botonConfirmarTamano;
+    private JLabel etiquetaEstado;
+
+    // Contenido habilitado tras confirmar el tamaño
+    private JTabbedPane pestañas;
+
+    // Pestaña países
+    private JTextField campoNombrePais;
+    private JTextField campoNombreDT;
+    private JTextField campoNacionalidadDT;
+    private JTable tablaPaises;
+    private ModeloTablaPaises modeloTablaPaises;
+    private int paisSeleccionado = -1;
+
+    // Pestaña estadios
+    private JTextField campoNombreEstadio;
+    private JTextField campoCiudadEstadio;
+    private JTextField campoCapacidadEstadio;
+    private JTable tablaEstadios;
+    private ModeloTablaEstadios modeloTablaEstadios;
+    private int estadioSeleccionado = -1;
+
+    // Pestaña árbitros
+    private JTextField campoNombreArbitro;
+    private JTextField campoNacionalidadArbitro;
+    private JTable tablaArbitros;
+    private ModeloTablaArbitros modeloTablaArbitros;
+    private int arbitroSeleccionado = -1;
+
+    public Modulo1GUI() {
+        super("Copa Mundial Java - Módulo 1: Administración y Parámetros Iniciales");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(900, 620);
+        setLocationRelativeTo(null);
+        construirInterfaz();
+    }
+
+    private void construirInterfaz() {
+        setLayout(new BorderLayout(8, 8));
+
+        add(construirPanelConfiguracion(), BorderLayout.NORTH);
+
+        pestañas = new JTabbedPane();
+        pestañas.addTab("Países", construirPanelPaises());
+        pestañas.addTab("Sedes / Estadios", construirPanelEstadios());
+        pestañas.addTab("Cuerpo Arbitral", construirPanelArbitros());
+        pestañas.setEnabled(false);
+        add(pestañas, BorderLayout.CENTER);
+
+        JButton botonDemo = new JButton("Generar Datos de Demostración");
+        botonDemo.addActionListener(this::generarDatosDemostracion);
+        JPanel panelInferior = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        panelInferior.add(botonDemo);
+        add(panelInferior, BorderLayout.SOUTH);
+
+        habilitarContenido(false);
+    }
+
+    // ----- Panel de configuración inicial (tamaño del torneo) -----
+    private JPanel construirPanelConfiguracion() {
+        JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panel.setBorder(BorderFactory.createTitledBorder("Configuración del Tamaño del Torneo"));
+
+        panel.add(new JLabel("Cantidad de países participantes:"));
+        comboTamano = new JComboBox<>(new Integer[]{24, 32, 48, 64});
+        panel.add(comboTamano);
+
+        botonConfirmarTamano = new JButton("Confirmar Tamaño");
+        botonConfirmarTamano.addActionListener(this::confirmarTamano);
+        panel.add(botonConfirmarTamano);
+
+        etiquetaEstado = new JLabel("  Sin configurar todavía.");
+        panel.add(etiquetaEstado);
+
+        return panel;
+    }
+
+    private void confirmarTamano(ActionEvent evento) {
+        if (gestor != null) {
+            int respuesta = JOptionPane.showConfirmDialog(this,
+                    "Ya existe una configuración con datos cargados.\n"
+                    + "Si cambias el tamaño se perderá todo lo registrado. ¿Deseas continuar?",
+                    "Confirmar reinicio", JOptionPane.YES_NO_OPTION);
+            if (respuesta != JOptionPane.YES_OPTION) {
+                return;
+            }
+        }
+        int tamano = (Integer) comboTamano.getSelectedItem();
+        gestor = new GestorTorneo(tamano);
+
+        modeloTablaPaises = new ModeloTablaPaises(gestor);
+        tablaPaises.setModel(modeloTablaPaises);
+
+        modeloTablaEstadios = new ModeloTablaEstadios(gestor);
+        tablaEstadios.setModel(modeloTablaEstadios);
+
+        modeloTablaArbitros = new ModeloTablaArbitros(gestor);
+        tablaArbitros.setModel((TableModel) modeloTablaArbitros);
+
+        etiquetaEstado.setText("  Torneo configurado para " + tamano + " equipos.");
+        habilitarContenido(true);
+    }
+
+    private void habilitarContenido(boolean habilitado) {
+        pestañas.setEnabled(habilitado);
+    }
+
+    // ----- Pestaña de países -----
+    private JPanel construirPanelPaises() {
+        JPanel panel = new JPanel(new BorderLayout(6, 6));
+
+        JPanel formulario = new JPanel(new GridBagLayout());
+        formulario.setBorder(BorderFactory.createTitledBorder("Datos del país"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(4, 4, 4, 4);
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        c.gridx = 0;
+        c.gridy = 0;
+        formulario.add(new JLabel("País:"), c);
+        c.gridx = 1;
+        campoNombrePais = new JTextField(18);
+        formulario.add(campoNombrePais, c);
+
+        c.gridx = 2;
+        c.gridy = 0;
+        formulario.add(new JLabel("Director Técnico:"), c);
+        c.gridx = 3;
+        campoNombreDT = new JTextField(18);
+        formulario.add(campoNombreDT, c);
+
+        c.gridx = 0;
+        c.gridy = 1;
+        formulario.add(new JLabel("Nacionalidad DT:"), c);
+        c.gridx = 1;
+        campoNacionalidadDT = new JTextField(18);
+        formulario.add(campoNacionalidadDT, c);
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton botonAgregar = new JButton("Agregar País");
+        botonAgregar.addActionListener(this::agregarPais);
+        JButton botonActualizar = new JButton("Actualizar Seleccionado");
+        botonActualizar.addActionListener(this::actualizarPais);
+        JButton botonPlantilla = new JButton("Gestionar Plantilla");
+        botonPlantilla.addActionListener(this::abrirPlantilla);
+        JButton botonLimpiar = new JButton("Limpiar");
+        botonLimpiar.addActionListener(e -> limpiarFormularioPais());
+
+        panelBotones.add(botonAgregar);
+        panelBotones.add(botonActualizar);
+        panelBotones.add(botonPlantilla);
+        panelBotones.add(botonLimpiar);
+
+        JPanel panelSuperior = new JPanel(new BorderLayout());
+        panelSuperior.add(formulario, BorderLayout.CENTER);
+        panelSuperior.add(panelBotones, BorderLayout.SOUTH);
+
+        tablaPaises = new JTable();
+        tablaPaises.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tablaPaises.getSelectionModel().addListSelectionListener(e -> cargarSeleccionPais());
+
+        panel.add(panelSuperior, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tablaPaises), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void cargarSeleccionPais() {
+        int fila = tablaPaises.getSelectedRow();
+        if (fila < 0 || gestor == null) {
+            return;
+        }
+        paisSeleccionado = fila;
+        Pais pais = gestor.getPaises()[fila];
+        campoNombrePais.setText(pais.getNombre());
+        campoNombreDT.setText(pais.getDirectorTecnico().getNombre());
+        campoNacionalidadDT.setText(pais.getDirectorTecnico().getNacionalidad());
+    }
+
+    private void agregarPais(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+
+        String nombrePais = campoNombrePais.getText().trim();
+        String nombreDT = campoNombreDT.getText().trim();
+        String nacionalidadDT = campoNacionalidadDT.getText().trim();
+
+        if (nombrePais.isEmpty() || nombreDT.isEmpty() || nacionalidadDT.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Todos los campos del país son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        DirectorTecnico dt = new DirectorTecnico(nombreDT, nacionalidadDT);
+        Pais pais = new Pais(nombrePais, dt);
+
+        boolean agregado = gestor.agregarPais(pais);
+        if (!agregado) {
+            JOptionPane.showMessageDialog(this,
+                    "Ya se alcanzó el máximo de " + gestor.getTamanoTorneo() + " países para este torneo.",
+                    "Límite alcanzado", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        modeloTablaPaises.fireTableDataChanged();
+        limpiarFormularioPais();
+    }
+
+    private void actualizarPais(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+        if (paisSeleccionado < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona primero un país de la tabla.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String nombrePais = campoNombrePais.getText().trim();
+        String nombreDT = campoNombreDT.getText().trim();
+        String nacionalidadDT = campoNacionalidadDT.getText().trim();
+
+        if (nombrePais.isEmpty() || nombreDT.isEmpty() || nacionalidadDT.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Todos los campos del país son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // Conserva la plantilla y estadísticas ya registradas, solo actualiza nombre y DT
+        Pais existente = gestor.getPaises()[paisSeleccionado];
+        existente.setNombre(nombrePais);
+        existente.setDirectorTecnico(new DirectorTecnico(nombreDT, nacionalidadDT));
+
+        modeloTablaPaises.fireTableDataChanged();
+        limpiarFormularioPais();
+    }
+
+    private void abrirPlantilla(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+        if (paisSeleccionado < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona primero un país de la tabla.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        Pais pais = gestor.getPaises()[paisSeleccionado];
+        DialogoPlantilla dialogo = new DialogoPlantilla(this, pais);
+        dialogo.setVisible(true);
+        modeloTablaPaises.fireTableDataChanged();
+    }
+
+    private void limpiarFormularioPais() {
+        campoNombrePais.setText("");
+        campoNombreDT.setText("");
+        campoNacionalidadDT.setText("");
+        paisSeleccionado = -1;
+        tablaPaises.clearSelection();
+    }
+
+    // ----- Pestaña de estadios -----
+    private JPanel construirPanelEstadios() {
+        JPanel panel = new JPanel(new BorderLayout(6, 6));
+
+        JPanel formulario = new JPanel(new GridBagLayout());
+        formulario.setBorder(BorderFactory.createTitledBorder("Datos de la sede"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(4, 4, 4, 4);
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        c.gridx = 0;
+        c.gridy = 0;
+        formulario.add(new JLabel("Estadio:"), c);
+        c.gridx = 1;
+        campoNombreEstadio = new JTextField(18);
+        formulario.add(campoNombreEstadio, c);
+
+        c.gridx = 2;
+        c.gridy = 0;
+        formulario.add(new JLabel("Ciudad:"), c);
+        c.gridx = 3;
+        campoCiudadEstadio = new JTextField(18);
+        formulario.add(campoCiudadEstadio, c);
+
+        c.gridx = 0;
+        c.gridy = 1;
+        formulario.add(new JLabel("Capacidad:"), c);
+        c.gridx = 1;
+        campoCapacidadEstadio = new JTextField(10);
+        formulario.add(campoCapacidadEstadio, c);
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton botonAgregar = new JButton("Agregar Estadio");
+        botonAgregar.addActionListener(this::agregarEstadio);
+        JButton botonActualizar = new JButton("Actualizar Seleccionado");
+        botonActualizar.addActionListener(this::actualizarEstadio);
+        JButton botonLimpiar = new JButton("Limpiar");
+        botonLimpiar.addActionListener(e -> limpiarFormularioEstadio());
+
+        panelBotones.add(botonAgregar);
+        panelBotones.add(botonActualizar);
+        panelBotones.add(botonLimpiar);
+
+        JPanel panelSuperior = new JPanel(new BorderLayout());
+        panelSuperior.add(formulario, BorderLayout.CENTER);
+        panelSuperior.add(panelBotones, BorderLayout.SOUTH);
+
+        tablaEstadios = new JTable();
+        tablaEstadios.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tablaEstadios.getSelectionModel().addListSelectionListener(e -> cargarSeleccionEstadio());
+
+        panel.add(panelSuperior, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tablaEstadios), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void cargarSeleccionEstadio() {
+        int fila = tablaEstadios.getSelectedRow();
+        if (fila < 0 || gestor == null) {
+            return;
+        }
+        estadioSeleccionado = fila;
+        Estadio estadio = gestor.getEstadios()[fila];
+        campoNombreEstadio.setText(estadio.getNombre());
+        campoCiudadEstadio.setText(estadio.getCiudad());
+        campoCapacidadEstadio.setText(String.valueOf(estadio.getCapacidad()));
+    }
+
+    private void agregarEstadio(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+
+        String nombre = campoNombreEstadio.getText().trim();
+        String ciudad = campoCiudadEstadio.getText().trim();
+        Integer capacidad = leerEntero(campoCapacidadEstadio.getText().trim());
+
+        if (nombre.isEmpty() || ciudad.isEmpty() || capacidad == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Nombre, ciudad y capacidad (numérica) son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        boolean agregado = gestor.agregarEstadio(new Estadio(nombre, ciudad, capacidad));
+        if (!agregado) {
+            JOptionPane.showMessageDialog(this, "Ya se alcanzó el máximo de sedes permitidas.",
+                    "Límite alcanzado", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        modeloTablaEstadios.fireTableDataChanged();
+        limpiarFormularioEstadio();
+    }
+
+    private void actualizarEstadio(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+        if (estadioSeleccionado < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona primero una sede de la tabla.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String nombre = campoNombreEstadio.getText().trim();
+        String ciudad = campoCiudadEstadio.getText().trim();
+        Integer capacidad = leerEntero(campoCapacidadEstadio.getText().trim());
+
+        if (nombre.isEmpty() || ciudad.isEmpty() || capacidad == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Nombre, ciudad y capacidad (numérica) son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        gestor.actualizarEstadio(estadioSeleccionado, new Estadio(nombre, ciudad, capacidad));
+        modeloTablaEstadios.fireTableDataChanged();
+        limpiarFormularioEstadio();
+    }
+
+    private void limpiarFormularioEstadio() {
+        campoNombreEstadio.setText("");
+        campoCiudadEstadio.setText("");
+        campoCapacidadEstadio.setText("");
+        estadioSeleccionado = -1;
+        tablaEstadios.clearSelection();
+    }
+
+    // ----- Pestaña de árbitros -----
+    private JPanel construirPanelArbitros() {
+        JPanel panel = new JPanel(new BorderLayout(6, 6));
+
+        JPanel formulario = new JPanel(new GridBagLayout());
+        formulario.setBorder(BorderFactory.createTitledBorder("Datos del árbitro"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(4, 4, 4, 4);
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        c.gridx = 0;
+        c.gridy = 0;
+        formulario.add(new JLabel("Nombre:"), c);
+        c.gridx = 1;
+        campoNombreArbitro = new JTextField(18);
+        formulario.add(campoNombreArbitro, c);
+
+        c.gridx = 2;
+        c.gridy = 0;
+        formulario.add(new JLabel("Nacionalidad:"), c);
+        c.gridx = 3;
+        campoNacionalidadArbitro = new JTextField(18);
+        formulario.add(campoNacionalidadArbitro, c);
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton botonAgregar = new JButton("Agregar Árbitro");
+        botonAgregar.addActionListener(this::agregarArbitro);
+        JButton botonActualizar = new JButton("Actualizar Seleccionado");
+        botonActualizar.addActionListener(this::actualizarArbitro);
+        JButton botonLimpiar = new JButton("Limpiar");
+        botonLimpiar.addActionListener(e -> limpiarFormularioArbitro());
+
+        panelBotones.add(botonAgregar);
+        panelBotones.add(botonActualizar);
+        panelBotones.add(botonLimpiar);
+
+        JPanel panelSuperior = new JPanel(new BorderLayout());
+        panelSuperior.add(formulario, BorderLayout.CENTER);
+        panelSuperior.add(panelBotones, BorderLayout.SOUTH);
+
+        tablaArbitros = new JTable();
+        tablaArbitros.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tablaArbitros.getSelectionModel().addListSelectionListener(e -> cargarSeleccionArbitro());
+
+        panel.add(panelSuperior, BorderLayout.NORTH);
+        panel.add(new JScrollPane(tablaArbitros), BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void cargarSeleccionArbitro() {
+        int fila = tablaArbitros.getSelectedRow();
+        if (fila < 0 || gestor == null) {
+            return;
+        }
+        arbitroSeleccionado = fila;
+        Arbitro arbitro = gestor.getArbitros()[fila];
+        campoNombreArbitro.setText(arbitro.getNombre());
+        campoNacionalidadArbitro.setText(arbitro.getNacionalidad());
+    }
+
+    private void agregarArbitro(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+
+        String nombre = campoNombreArbitro.getText().trim();
+        String nacionalidad = campoNacionalidadArbitro.getText().trim();
+
+        if (nombre.isEmpty() || nacionalidad.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nombre y nacionalidad son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        boolean agregado = gestor.agregarArbitro(new Arbitro(nombre, nacionalidad));
+        if (!agregado) {
+            JOptionPane.showMessageDialog(this, "Ya se alcanzó el máximo de árbitros permitidos.",
+                    "Límite alcanzado", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        modeloTablaArbitros.fireTableDataChanged();
+        limpiarFormularioArbitro();
+    }
+
+    private void actualizarArbitro(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+        if (arbitroSeleccionado < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona primero un árbitro de la tabla.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        String nombre = campoNombreArbitro.getText().trim();
+        String nacionalidad = campoNacionalidadArbitro.getText().trim();
+
+        if (nombre.isEmpty() || nacionalidad.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nombre y nacionalidad son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        gestor.actualizarArbitro(arbitroSeleccionado, new Arbitro(nombre, nacionalidad));
+        modeloTablaArbitros.fireTableDataChanged();
+        limpiarFormularioArbitro();
+    }
+
+    private void limpiarFormularioArbitro() {
+        campoNombreArbitro.setText("");
+        campoNacionalidadArbitro.setText("");
+        arbitroSeleccionado = -1;
+        tablaArbitros.clearSelection();
+    }
+
+    // ----- Modo demo -----
+    private void generarDatosDemostracion(ActionEvent evento) {
+        if (!validarGestorConfigurado()) {
+            return;
+        }
+
+        gestor.generarDatosDemostracion();
+
+        modeloTablaPaises.fireTableDataChanged();
+        modeloTablaEstadios.fireTableDataChanged();
+        modeloTablaArbitros.fireTableDataChanged();
+
+        JOptionPane.showMessageDialog(this,
+                "Datos de demostración generados.\n"
+                + "Países: " + gestor.getCantidadPaises() + "/" + gestor.getTamanoTorneo() + "\n"
+                + "Estadios: " + gestor.getCantidadEstadios() + "\n"
+                + "Árbitros: " + gestor.getCantidadArbitros() + "\n\n"
+                + "Aún puedes editar manualmente cualquier registro.",
+                "Modo Demo", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    // ----- Utilidades -----
+    private boolean validarGestorConfigurado() {
+        if (gestor == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Primero debes confirmar el tamaño del torneo.",
+                    "Torneo no configurado", JOptionPane.WARNING_MESSAGE);
+            return false;
+        }
+        return true;
+    }
+
+    private Integer leerEntero(String texto) {
+        try {
+            return Integer.parseInt(texto);
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            Modulo1GUI ventana = new Modulo1GUI();
+            ventana.setVisible(true);
+        });
+    }
+
+    private void setVisible(boolean b) {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
+
+    private static class ModeloTablaArbitros {
+
+        public ModeloTablaArbitros() {
+        }
+
+        private ModeloTablaArbitros(GestorTorneo gestor) {
+            throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+        }
+    }
+}
+
+

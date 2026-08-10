@@ -1,0 +1,208 @@
+
+import javax.swing.*;
+import javax.swing.table.AbstractTableModel;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+
+/**
+ * Ventana emergente para agregar y editar los jugadores (plantilla) de un país
+ * ya registrado. Trabaja directamente sobre el arreglo fijo Jugador[] que vive
+ * dentro del objeto Pais.
+ */
+public class DialogoPlantilla extends JDialog {
+
+    private final Pais pais;
+    private ModeloTablaJugadores modeloTabla;
+    private JTable tabla;
+    private JTextField campoNombre;
+    private JTextField campoDorsal;
+    private JComboBox<String> comboPosicion;
+    private int filaSeleccionada = -1;
+
+    public DialogoPlantilla(Frame propietario, Pais pais) {
+        super(propietario, "Plantilla de " + pais.getNombre(), true);
+        this.pais = pais;
+        construirInterfaz();
+        setSize(560, 480);
+        setLocationRelativeTo(propietario);
+    }
+
+    private void construirInterfaz() {
+        setLayout(new BorderLayout(8, 8));
+
+        modeloTabla = new ModeloTablaJugadores(pais);
+        tabla = new JTable(modeloTabla);
+        tabla.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+        tabla.getSelectionModel().addListSelectionListener(e -> cargarSeleccion());
+        add(new JScrollPane(tabla), BorderLayout.CENTER);
+
+        JPanel panelFormulario = new JPanel(new GridBagLayout());
+        panelFormulario.setBorder(BorderFactory.createTitledBorder("Datos del jugador"));
+        GridBagConstraints c = new GridBagConstraints();
+        c.insets = new Insets(4, 4, 4, 4);
+        c.fill = GridBagConstraints.HORIZONTAL;
+
+        c.gridx = 0;
+        c.gridy = 0;
+        panelFormulario.add(new JLabel("Nombre:"), c);
+        c.gridx = 1;
+        campoNombre = new JTextField(15);
+        panelFormulario.add(campoNombre, c);
+
+        c.gridx = 0;
+        c.gridy = 1;
+        panelFormulario.add(new JLabel("Dorsal:"), c);
+        c.gridx = 1;
+        campoDorsal = new JTextField(5);
+        panelFormulario.add(campoDorsal, c);
+
+        c.gridx = 0;
+        c.gridy = 2;
+        panelFormulario.add(new JLabel("Posición:"), c);
+        c.gridx = 1;
+        comboPosicion = new JComboBox<>(new String[]{"Portero", "Defensa", "Mediocampista", "Delantero"});
+        panelFormulario.add(comboPosicion, c);
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JButton botonAgregar = new JButton("Agregar");
+        botonAgregar.addActionListener(this::agregarJugador);
+        JButton botonActualizar = new JButton("Actualizar seleccionado");
+        botonActualizar.addActionListener(this::actualizarJugador);
+        JButton botonLimpiar = new JButton("Limpiar");
+        botonLimpiar.addActionListener(e -> limpiarFormulario());
+        JButton botonCerrar = new JButton("Cerrar");
+        botonCerrar.addActionListener(e -> dispose());
+
+        panelBotones.add(botonAgregar);
+        panelBotones.add(botonActualizar);
+        panelBotones.add(botonLimpiar);
+        panelBotones.add(botonCerrar);
+
+        JPanel panelInferior = new JPanel(new BorderLayout());
+        panelInferior.add(panelFormulario, BorderLayout.CENTER);
+        panelInferior.add(panelBotones, BorderLayout.SOUTH);
+
+        add(panelInferior, BorderLayout.SOUTH);
+    }
+
+    private void cargarSeleccion() {
+        int fila = tabla.getSelectedRow();
+        if (fila < 0) {
+            return;
+        }
+        filaSeleccionada = fila;
+        Jugador jugador = pais.getPlantilla()[fila];
+        campoNombre.setText(jugador.getNombre());
+        campoDorsal.setText(String.valueOf(jugador.getDorsal()));
+        comboPosicion.setSelectedItem(jugador.getPosicion());
+    }
+
+    private void agregarJugador(ActionEvent evento) {
+        Jugador jugador = leerFormulario();
+        if (jugador == null) {
+            return;
+        }
+        if (pais.getCantidadJugadores() >= Pais.TAMANO_PLANTILLA) {
+            JOptionPane.showMessageDialog(this,
+                    "La plantilla ya alcanzó el máximo de " + Pais.TAMANO_PLANTILLA + " jugadores.",
+                    "Plantilla completa", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        pais.agregarJugador(jugador);
+        modeloTabla.fireTableDataChanged();
+        limpiarFormulario();
+    }
+
+    private void actualizarJugador(ActionEvent evento) {
+        if (filaSeleccionada < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona primero un jugador de la tabla.",
+                    "Sin selección", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        Jugador jugador = leerFormulario();
+        if (jugador == null) {
+            return;
+        }
+        pais.actualizarJugador(filaSeleccionada, jugador);
+        modeloTabla.fireTableDataChanged();
+        limpiarFormulario();
+    }
+
+    private Jugador leerFormulario() {
+        String nombre = campoNombre.getText().trim();
+        String textoDorsal = campoDorsal.getText().trim();
+        String posicion = (String) comboPosicion.getSelectedItem();
+
+        if (nombre.isEmpty() || textoDorsal.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nombre y dorsal son obligatorios.",
+                    "Datos incompletos", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        int dorsal;
+        try {
+            dorsal = Integer.parseInt(textoDorsal);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "El dorsal debe ser un número entero.",
+                    "Dato inválido", JOptionPane.WARNING_MESSAGE);
+            return null;
+        }
+        return new Jugador(nombre, dorsal, posicion);
+    }
+
+    private void limpiarFormulario() {
+        campoNombre.setText("");
+        campoDorsal.setText("");
+        comboPosicion.setSelectedIndex(0);
+        filaSeleccionada = -1;
+        tabla.clearSelection();
+    }
+
+    /**
+     * Modelo de tabla que lee directamente del arreglo Jugador[] de un Pais.
+     */
+    private static class ModeloTablaJugadores extends AbstractTableModel {
+
+        private final Pais pais;
+        private final String[] columnas = {"Dorsal", "Nombre", "Posición", "Goles", "TA", "TR"};
+
+        ModeloTablaJugadores(Pais pais) {
+            this.pais = pais;
+        }
+
+        @Override
+        public int getRowCount() {
+            return pais.getCantidadJugadores();
+        }
+
+        @Override
+        public int getColumnCount() {
+            return columnas.length;
+        }
+
+        @Override
+        public String getColumnName(int columna) {
+            return columnas[columna];
+        }
+
+        @Override
+        public Object getValueAt(int fila, int columna) {
+            Jugador jugador = pais.getPlantilla()[fila];
+            switch (columna) {
+                case 0:
+                    return jugador.getDorsal();
+                case 1:
+                    return jugador.getNombre();
+                case 2:
+                    return jugador.getPosicion();
+                case 3:
+                    return jugador.getGoles();
+                case 4:
+                    return jugador.getTarjetasAmarillas();
+                case 5:
+                    return jugador.getTarjetasRojas();
+                default:
+                    return "";
+            }
+        }
+    }
+}

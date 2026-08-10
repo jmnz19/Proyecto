@@ -1,0 +1,46 @@
+
+/**
+ * Representa a un árbitro del cuerpo arbitral del torneo.
+ */
+public class Arbitro {
+
+    private String nombre;
+    private String nacionalidad;
+    private int partidosDirigidos;
+
+    public Arbitro(String nombre, String nacionalidad) {
+        this.nombre = nombre;
+        this.nacionalidad = nacionalidad;
+        this.partidosDirigidos = 0;
+    }
+
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public String getNacionalidad() {
+        return nacionalidad;
+    }
+
+    public void setNacionalidad(String nacionalidad) {
+        this.nacionalidad = nacionalidad;
+    }
+
+    public int getPartidosDirigidos() {
+        return partidosDirigidos;
+    }
+
+    public void asignarPartido() {
+        this.partidosDirigidos++;
+    }
+
+    
+    @Override
+    public String toString() {
+        return nombre + " (" + nacionalidad + ")";
+    }
+}

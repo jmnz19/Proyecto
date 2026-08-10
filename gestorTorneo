@@ -1,0 +1,197 @@
+
+import java.util.Random;
+
+/**
+ * Administra todos los datos del torneo utilizando arreglos de tamaño fijo,
+ * dimensionados a partir del tamaño del mundial seleccionado por el
+ * administrador (24, 32, 48 o 64 equipos).
+ */
+public class GestorTorneo {
+
+    private int tamanoTorneo;
+
+    private Pais[] paises;
+    private int cantidadPaises;
+
+    private Estadio[] estadios;
+    private int cantidadEstadios;
+
+    private Arbitro[] arbitros;
+    private int cantidadArbitros;
+
+    // Datos ficticios usados por el modo demo
+    private static final String[] NOMBRES_PAISES_DEMO = {
+        "Brasil", "Argentina", "Francia", "Alemania", "España", "Italia",
+        "Inglaterra", "Portugal", "Países Bajos", "Bélgica", "Croacia",
+        "Uruguay", "Colombia", "México", "Japón", "Corea del Sur",
+        "Marruecos", "Senegal", "Estados Unidos", "Canadá", "Costa Rica",
+        "Ecuador", "Chile", "Suiza", "Polonia", "Dinamarca", "Serbia",
+        "Ghana", "Camerún", "Australia", "Arabia Saudita", "Qatar",
+        "Túnez", "Nigeria", "Gales", "Escocia", "Suecia", "Noruega",
+        "Turquía", "Grecia", "Austria", "Ucrania", "Rumania", "Hungría",
+        "Egipto", "Argelia", "Paraguay", "Perú", "Venezuela", "Bolivia",
+        "Panamá", "Honduras", "Jamaica", "Nueva Zelanda", "Irán", "Irak",
+        "China", "India", "Rusia", "República Checa", "Eslovaquia",
+        "Finlandia", "Islandia", "Sudáfrica"
+    };
+
+    private static final String[] CIUDADES_DEMO = {
+        "San José", "Ciudad de México", "Bogotá", "Lima", "Santiago",
+        "Buenos Aires", "Montevideo", "Madrid", "Lisboa", "Roma",
+        "Berlín", "París", "Londres", "Ámsterdam", "Bruselas",
+        "Tokio", "Seúl", "El Cairo", "Rabat", "Dakar"
+    };
+
+    private static final String[] NOMBRES_PERSONAS_DEMO = {
+        "Carlos Ramírez", "Juan Pérez", "Luis Fernández", "Diego Torres",
+        "Miguel Gómez", "Andrés Castro", "Roberto Jiménez", "Pedro Alvarado",
+        "José Morales", "Mario Vargas", "Fernando Rojas", "Sergio Mora",
+        "Alberto Vega", "Ricardo Solano", "Manuel Chacón", "Eduardo Salas"
+    };
+
+    private static final String[] POSICIONES_DEMO = {
+        "Portero", "Defensa", "Mediocampista", "Delantero"
+    };
+
+    private final Random random;
+
+    public GestorTorneo(int tamanoTorneo) {
+        this.tamanoTorneo = tamanoTorneo;
+        this.paises = new Pais[tamanoTorneo];
+        this.cantidadPaises = 0;
+
+        // Se reserva un estadio por equipo como máximo, y la mitad de
+        // árbitros; el administrador puede registrar hasta ese límite.
+        this.estadios = new Estadio[tamanoTorneo];
+        this.cantidadEstadios = 0;
+
+        this.arbitros = new Arbitro[tamanoTorneo / 2];
+        this.cantidadArbitros = 0;
+
+        this.random = new Random();
+    }
+
+    // ----- Países -----
+    public boolean agregarPais(Pais pais) {
+        if (cantidadPaises >= tamanoTorneo) {
+            return false;
+        }
+        paises[cantidadPaises] = pais;
+        cantidadPaises++;
+        return true;
+    }
+
+    public void actualizarPais(int indice, Pais pais) {
+        if (indice >= 0 && indice < cantidadPaises) {
+            paises[indice] = pais;
+        }
+    }
+
+    // ----- Estadios -----
+    public boolean agregarEstadio(Estadio estadio) {
+        if (cantidadEstadios >= estadios.length) {
+            return false;
+        }
+        estadios[cantidadEstadios] = estadio;
+        cantidadEstadios++;
+        return true;
+    }
+
+    public void actualizarEstadio(int indice, Estadio estadio) {
+        if (indice >= 0 && indice < cantidadEstadios) {
+            estadios[indice] = estadio;
+        }
+    }
+
+    // ----- Árbitros -----
+    public boolean agregarArbitro(Arbitro arbitro) {
+        if (cantidadArbitros >= arbitros.length) {
+            return false;
+        }
+        arbitros[cantidadArbitros] = arbitro;
+        cantidadArbitros++;
+        return true;
+    }
+
+    public void actualizarArbitro(int indice, Arbitro arbitro) {
+        if (indice >= 0 && indice < cantidadArbitros) {
+            arbitros[indice] = arbitro;
+        }
+    }
+
+    /**
+     * Regla de negocio: botón "Generar Datos de Demostración". Completa con
+     * datos ficticios todos los espacios que aún no hayan sido llenados
+     * manualmente por el usuario, respetando el tamaño de torneo seleccionado.
+     * Lo ya registrado manualmente no se modifica ni se sobrescribe.
+     */
+    public void generarDatosDemostracion() {
+        // Completar países faltantes
+        while (cantidadPaises < tamanoTorneo) {
+            String nombrePais = NOMBRES_PAISES_DEMO[cantidadPaises % NOMBRES_PAISES_DEMO.length];
+            String nombreDT = NOMBRES_PERSONAS_DEMO[random.nextInt(NOMBRES_PERSONAS_DEMO.length)];
+            String nacionalidadDT = nombrePais;
+            DirectorTecnico dt = new DirectorTecnico(nombreDT, nacionalidadDT);
+            Pais pais = new Pais(nombrePais + " " + (cantidadPaises + 1 > NOMBRES_PAISES_DEMO.length ? cantidadPaises : ""), dt);
+            // Nombre limpio si no hubo colisión
+            if (cantidadPaises < NOMBRES_PAISES_DEMO.length) {
+                pais.setNombre(nombrePais);
+            }
+            generarPlantillaDemo(pais);
+            agregarPais(pais);
+        }
+
+        // Completar estadios faltantes (al menos 8, o uno por cada 4 equipos)
+        int estadiosDeseados = Math.max(8, tamanoTorneo / 4);
+        while (cantidadEstadios < estadiosDeseados && cantidadEstadios < estadios.length) {
+            String ciudad = CIUDADES_DEMO[cantidadEstadios % CIUDADES_DEMO.length];
+            Estadio estadio = new Estadio("Estadio " + ciudad, ciudad, 20000 + random.nextInt(60000));
+            agregarEstadio(estadio);
+        }
+
+        // Completar árbitros faltantes
+        while (cantidadArbitros < arbitros.length) {
+            String nombre = NOMBRES_PERSONAS_DEMO[random.nextInt(NOMBRES_PERSONAS_DEMO.length)];
+            String nacionalidad = NOMBRES_PAISES_DEMO[random.nextInt(NOMBRES_PAISES_DEMO.length)];
+            Arbitro arbitro = new Arbitro(nombre + " (Árb.)", nacionalidad);
+            agregarArbitro(arbitro);
+        }
+    }
+
+    private void generarPlantillaDemo(Pais pais) {
+        for (int i = 1; i <= Pais.TAMANO_PLANTILLA; i++) {
+            String nombreJugador = NOMBRES_PERSONAS_DEMO[random.nextInt(NOMBRES_PERSONAS_DEMO.length)];
+            String posicion = POSICIONES_DEMO[random.nextInt(POSICIONES_DEMO.length)];
+            pais.agregarJugador(new Jugador(nombreJugador, i, posicion));
+        }
+    }
+
+    // ----- Getters -----
+    public int getTamanoTorneo() {
+        return tamanoTorneo;
+    }
+
+    public Pais[] getPaises() {
+        return paises;
+    }
+
+    public int getCantidadPaises() {
+        return cantidadPaises;
+    }
+
+    public Estadio[] getEstadios() {
+        return estadios;
+    }
+
+    public int getCantidadEstadios() {
+        return cantidadEstadios;
+    }
+
+    public Arbitro[] getArbitros() {
+        return arbitros;
+    }
+
+    public int getCantidadArbitros() {
+        return cantidadArbitros;
+    }
+}

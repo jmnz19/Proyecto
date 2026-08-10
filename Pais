@@ -1,0 +1,128 @@
+
+/**
+ * Representa a un país participante del torneo.
+ * La plantilla de jugadores se maneja con un arreglo de tamaño fijo,
+ * cumpliendo la restricción de no usar estructuras dinámicas.
+ */
+public class Pais {
+
+    public static final int TAMANO_PLANTILLA = 23;
+
+    private String nombre;
+    private DirectorTecnico directorTecnico;
+    private Jugador[] plantilla;
+    private int cantidadJugadores;
+
+    // Datos de la fase de grupos (Módulo 2 y 4)
+    private int grupoAsignado; // -1 = aún no asignado a ningún grupo
+    private int puntos;
+    private int golesFavor;
+    private int golesContra;
+
+    public Pais(String nombre, DirectorTecnico directorTecnico) {
+        this.nombre = nombre;
+        this.directorTecnico = directorTecnico;
+        this.plantilla = new Jugador[TAMANO_PLANTILLA];
+        this.cantidadJugadores = 0;
+        this.grupoAsignado = -1;
+        reiniciarEstadisticas();
+    }
+
+    /**
+     * Agrega un jugador a la plantilla si aún hay espacio disponible.
+     *
+     * @return true si se pudo agregar, false si la plantilla está llena.
+     */
+    public boolean agregarJugador(Jugador jugador) {
+        if (cantidadJugadores >= TAMANO_PLANTILLA) {
+            return false;
+        }
+        plantilla[cantidadJugadores] = jugador;
+        cantidadJugadores++;
+        return true;
+    }
+
+    /**
+     * Reemplaza el jugador ubicado en la posición indicada de la plantilla.
+     */
+    public void actualizarJugador(int indice, Jugador jugador) {
+        if (indice >= 0 && indice < cantidadJugadores) {
+            plantilla[indice] = jugador;
+        }
+    }
+
+    public void reiniciarEstadisticas() {
+        this.puntos = 0;
+        this.golesFavor = 0;
+        this.golesContra = 0;
+    }
+
+    public int getDiferenciaGoles() {
+        return golesFavor - golesContra;
+    }
+
+    public void sumarVictoria() {
+        this.puntos += 3;
+    }
+
+    public void sumarEmpate() {
+        this.puntos += 1;
+    }
+
+    public void agregarGolesFavor(int goles) {
+        this.golesFavor += goles;
+    }
+
+    public void agregarGolesContra(int goles) {
+        this.golesContra += goles;
+    }
+
+    // ----- Getters y setters -----
+    public String getNombre() {
+        return nombre;
+    }
+
+    public void setNombre(String nombre) {
+        this.nombre = nombre;
+    }
+
+    public DirectorTecnico getDirectorTecnico() {
+        return directorTecnico;
+    }
+
+    public void setDirectorTecnico(DirectorTecnico directorTecnico) {
+        this.directorTecnico = directorTecnico;
+    }
+
+    public Jugador[] getPlantilla() {
+        return plantilla;
+    }
+
+    public int getCantidadJugadores() {
+        return cantidadJugadores;
+    }
+
+    public int getGrupoAsignado() {
+        return grupoAsignado;
+    }
+
+    public void setGrupoAsignado(int grupoAsignado) {
+        this.grupoAsignado = grupoAsignado;
+    }
+
+    public int getPuntos() {
+        return puntos;
+    }
+
+    public int getGolesFavor() {
+        return golesFavor;
+    }
+
+    public int getGolesContra() {
+        return golesContra;
+    }
+
+    public String toString() {
+        return nombre;
+    }
+}

@@ -1,0 +1,44 @@
+
+import javax.swing.table.AbstractTableModel;
+
+public class ModeloTablaEstadios extends AbstractTableModel {
+
+    private final GestorTorneo gestor;
+    private final String[] columnas = {"#", "Estadio", "Ciudad", "Capacidad"};
+
+    public ModeloTablaEstadios(GestorTorneo gestor) {
+        this.gestor = gestor;
+    }
+
+    @Override
+    public int getRowCount() {
+        return gestor.getCantidadEstadios();
+    }
+
+    @Override
+    public int getColumnCount() {
+        return columnas.length;
+    }
+
+    @Override
+    public String getColumnName(int columna) {
+        return columnas[columna];
+    }
+
+    @Override
+    public Object getValueAt(int fila, int columna) {
+        Estadio estadio = gestor.getEstadios()[fila];
+        switch (columna) {
+            case 0:
+                return fila + 1;
+            case 1:
+                return estadio.getNombre();
+            case 2:
+                return estadio.getCiudad();
+            case 3:
+                return estadio.getCapacidad();
+            default:
+                return "";
+        }
+    }
+}
